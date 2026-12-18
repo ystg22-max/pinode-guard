@@ -1,0 +1,11 @@
+.git
+.github
+data
+evidence
+__pycache__
+*.pyc
+docker-compose.yml
+config_options.yml
+README.md
+scripts
+tests
