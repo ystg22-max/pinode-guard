@@ -1,0 +1,2 @@
+# PiNode Guard has no third-party dependencies: the whole app is the Python
+# standard library. Kept so `pip install -r requirements.txt` stays a no-op.

@@ -1,0 +1,200 @@
+# config_options.yml — the install form SoloHost renders for PiNode Guard.
+# Each field's "name" is the .env key written on install, and is the exact
+# environment variable the app reads. Everything can also be changed later in
+# the dashboard's Settings panel.
+title: PiNode Guard
+eyebrow: SoloHost app
+description: >-
+  A 24/7 watchdog for your Pi node, running on this computer. It checks the
+  node's ports 31400-31409, the local Horizon API and block sync every minute,
+  draws 24-hour and 7-day uptime graphs, and pings Telegram, Discord or your own
+  webhook the moment something breaks or recovers.
+footer_hint: >-
+  All measurements stay on this machine. Messages leave only to the alert
+  channels you fill in here, and you can test each one from the dashboard with
+  one click. Leave the alert fields blank to watch silently.
+output_file: .env
+after_save: >-
+  Saved. The guard restarts with these settings — open the dashboard to see the
+  first check, the port chips and the uptime timeline.
+fixed_values:
+  - name: PI_OPERATOR
+    detect: pi_username
+fields:
+  - name: NODE_NAME
+    label: Node name
+    type: text
+    default: "My Pi Node"
+    help: Shown at the top of the dashboard and in every alert.
+    env_comment: Name used in the dashboard and in alerts.
+  - name: NODE_API_URL
+    label: Node API address (Horizon)
+    type: text
+    default: "http://host.docker.internal:31401"
+    help: >-
+      Where the app asks for the node's ledger height. Pi Node serves Horizon on
+      port 31401. host.docker.internal reaches this computer from the app's
+      container; if you changed the port, put the full address here.
+    env_comment: Local Horizon / Stellar API used for the sync check.
+  - name: PORT_RANGE
+    label: Ports to watch
+    type: text
+    default: "31400-31409"
+    help: >-
+      Pi Node's TCP ports. A range (31400-31409) or a comma list
+      (31400,31401,31405) both work. Every port in the range is tested each check.
+    env_comment: TCP range shown on the dashboard.
+  - name: REQUIRED_PORTS
+    label: Ports that must be open
+    type: text
+    default: "31400,31401"
+    help: >-
+      Only these are alerted on. Pi Node's default published ports are 31400 and
+      31401 — add more if your setup forwards others.
+    env_comment: Closing one of these raises a critical alert.
+  - name: CHECK_INTERVAL
+    label: Check every
+    type: select
+    default: "60"
+    options:
+      - value: "30"
+        label: 30 seconds — fastest alerts
+      - value: "60"
+        label: 1 minute — recommended
+      - value: "120"
+        label: 2 minutes
+      - value: "300"
+        label: 5 minutes — lightest
+    help: How often ports, sync and resources are checked.
+    env_comment: Seconds between checks.
+  - name: NETWORK
+    label: Network for the sync comparison
+    type: select
+    default: mainnet
+    options:
+      - value: mainnet
+        label: Pi Mainnet
+      - value: testnet
+        label: Pi Testnet
+    help: >-
+      The public Horizon network the node's ledger height is compared against.
+      Use testnet only if your node runs on testnet.
+    env_comment: Public Horizon network used as the sync reference.
+  - name: REFERENCE_URL
+    label: Reference Horizon (optional)
+    type: text
+    default: ""
+    help: >-
+      Leave blank to compare your node's ledger against the official Pi
+      Horizon. Set a full address (https://host) only for a private network.
+    env_comment: Blank = the public Horizon for the selected network.
+  - name: PUBLIC_IP_OVERRIDE
+    label: Public IP (optional)
+    type: text
+    default: ""
+    help: >-
+      Leave blank and the app detects your public IP automatically. Fill it in if
+      automatic detection is blocked (for example behind CGNAT with a bad
+      detection service), and ports are checked at this address instead.
+    env_comment: Blank = auto-detect via ipify / ifconfig.me / ipinfo.io.
+  - name: SYNC_MAX_LAG
+    label: Sync alert threshold (ledgers)
+    type: text
+    default: "5"
+    help: >-
+      Alert when the node's ledger is more than this many ledgers behind the
+      network. Pi closes a ledger about every 5 seconds, so 5 is roughly 25 s.
+    env_comment: Ledgers behind before the sync alert fires.
+  - name: CPU_ALERT
+    label: CPU alert (%)
+    type: text
+    default: "90"
+    help: Warn when CPU use stays at or above this for a check.
+    env_comment: CPU warning threshold.
+  - name: MEM_ALERT
+    label: Memory alert (%)
+    type: text
+    default: "85"
+    help: Warn when memory use reaches this level.
+    env_comment: Memory warning threshold.
+  - name: DISK_ALERT
+    label: Disk alert (%)
+    type: text
+    default: "90"
+    help: Warn when the disk is this full — a full disk stops a Pi node.
+    env_comment: Disk warning threshold.
+  - name: TELEGRAM_BOT_TOKEN
+    label: Telegram bot token (optional)
+    type: password
+    preserve_if_blank: true
+    help: >-
+      Message @BotFather, create a bot, and paste the token. Add the chat ID
+      below and a failing port will reach your phone in seconds.
+    env_comment: Bot token from @BotFather. Never sent anywhere else.
+  - name: TELEGRAM_CHAT_ID
+    label: Telegram chat ID (optional)
+    type: text
+    default: ""
+    help: >-
+      Send any message to your new bot, then open
+      https://api.telegram.org/bot<token>/getUpdates and copy the chat id.
+    env_comment: Where the bot sends alerts.
+  - name: DISCORD_WEBHOOK_URL
+    label: Discord webhook URL (optional)
+    type: password
+    preserve_if_blank: true
+    help: >-
+      In Discord: Server settings → Integrations → Webhooks → New webhook →
+      Copy webhook URL.
+    env_comment: Discord channel webhook.
+  - name: CUSTOM_WEBHOOK_URL
+    label: Custom webhook URL (optional)
+    type: password
+    preserve_if_blank: true
+    help: >-
+      Any HTTPS endpoint. It receives a JSON POST with source, event, severity,
+      node, changes and text — ready for n8n, Make, Zapier or your own server.
+    env_comment: Generic JSON webhook (POST).
+  - name: ALERT_REPEAT_MINUTES
+    label: Repeat a lasting failure every (minutes)
+    type: text
+    default: "30"
+    help: >-
+      While a fault stays broken, the alert is repeated at this interval. 0 turns
+      the repeat off; a recovery is always sent once.
+    env_comment: 0 = no repeat.
+  - name: ALERT_LANG
+    label: Alert language
+    type: select
+    default: en
+    options:
+      - value: ko
+        label: 한국어
+      - value: en
+        label: English
+      - value: ja
+        label: 日本語
+      - value: zh
+        label: 中文
+      - value: es
+        label: Español
+    help: The dashboard switches language on its own; this is the language of the messages.
+    env_comment: Language of Telegram / Discord / webhook alerts.
+  - name: SHOP_URL
+    label: ZeroFee Local Shop link
+    type: text
+    default: "https://github.com/ystg22-max/zerofee-local-shop"
+    help: Footer and menu link — the sister app that sells your files for Pi.
+    env_comment: Funnel link (change or blank it any time).
+  - name: TIP_URL
+    label: Tip jar link
+    type: text
+    default: "https://ko-fi.com/studiolimai"
+    help: Where the footer's "buy the maker a coffee" link goes.
+    env_comment: Tip jar.
+  - name: BANNER_URL
+    label: Banner link
+    type: text
+    default: "https://www.fiverr.com/s/p3lgwDR"
+    help: The footer banner — AI shorts and promo reels.
+    env_comment: Promotion banner.

@@ -1,0 +1,64 @@
+# docker-compose.yml — PiNode Guard for Pi Desktop / SoloHost.
+#
+# Paste this into SoloHost's "docker-compose" field and config_options.yml into
+# the other field when you create the app. There is no folder or zip to upload.
+#
+# The app tries the node's Horizon API and the node's TCP ports from inside this
+# container, so it is given a route back to the machine it runs on
+# (host.docker.internal). Ports are also checked from the public IP, which is
+# what the outside world actually sees.
+services:
+  guard:
+    # Pinned public image, built by .github/workflows/docker-publish.yml
+    image: ghcr.io/ystg22-max/pinode-guard:1.0.0
+    restart: unless-stopped
+    labels:
+      # Required: tells Pi Desktop which service to surface and embed.
+      pi.ui.primary: "true"
+    ports:
+      # Loopback only: 127.0.0.1:HOST:CONTAINER  (host 18773 -> app 8080)
+      - "127.0.0.1:18773:8080"
+    extra_hosts:
+      # Lets the container reach the host's Pi Node on 31400-31409 / 31401.
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Every ${VAR} here is a field in config_options.yml.
+      NODE_NAME: '${NODE_NAME}'
+      NODE_API_URL: '${NODE_API_URL}'
+      PORT_RANGE: '${PORT_RANGE}'
+      REQUIRED_PORTS: '${REQUIRED_PORTS}'
+      CHECK_INTERVAL: '${CHECK_INTERVAL}'
+      NETWORK: '${NETWORK}'
+      REFERENCE_URL: '${REFERENCE_URL}'
+      PUBLIC_IP_OVERRIDE: '${PUBLIC_IP_OVERRIDE}'
+      SYNC_MAX_LAG: '${SYNC_MAX_LAG}'
+      CPU_ALERT: '${CPU_ALERT}'
+      MEM_ALERT: '${MEM_ALERT}'
+      DISK_ALERT: '${DISK_ALERT}'
+      TELEGRAM_BOT_TOKEN: '${TELEGRAM_BOT_TOKEN}'
+      TELEGRAM_CHAT_ID: '${TELEGRAM_CHAT_ID}'
+      DISCORD_WEBHOOK_URL: '${DISCORD_WEBHOOK_URL}'
+      CUSTOM_WEBHOOK_URL: '${CUSTOM_WEBHOOK_URL}'
+      ALERT_REPEAT_MINUTES: '${ALERT_REPEAT_MINUTES}'
+      ALERT_LANG: '${ALERT_LANG}'
+      SHOP_URL: '${SHOP_URL}'
+      TIP_URL: '${TIP_URL}'
+      BANNER_URL: '${BANNER_URL}'
+      PI_OPERATOR: '${PI_OPERATOR}'
+      PUBLIC_URL: 'http://127.0.0.1:18773'
+    volumes:
+      # Samples, events and settings survive restarts and reinstalls.
+      - guard_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  guard_data:

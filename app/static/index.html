@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1016">
+<title>PiNode Guard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">📡</span>
+    <span>
+      <strong>PiNode Guard</strong>
+      <span class="sub" data-i18n="app.subtitle">Pi 노드 24시간 감시</span>
+    </span>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#overview" data-i18n="nav.overview">상태</a>
+    <a href="#ports" data-i18n="nav.ports">포트</a>
+    <a href="#node" data-i18n="nav.node">노드</a>
+    <a href="#uptime" data-i18n="nav.uptime">가동률</a>
+    <a href="#alerts" data-i18n="nav.alerts">알림</a>
+    <a href="#events" data-i18n="nav.events">기록</a>
+    <a href="#settings" data-i18n="nav.settings">설정</a>
+  </nav>
+  <div class="topRight">
+    <nav class="langSwitch" id="langSwitch" aria-label="Language"><span class="globe" aria-hidden="true">🌐</span></nav>
+    <button class="btn primary" id="checkBtn" data-i18n="action.check">지금 점검</button>
+  </div>
+</header>
+
+<main>
+  <!-- overall status -->
+  <section class="card hero" id="overview">
+    <div>
+      <div class="pill unknown" id="statusPill">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="statusText" data-i18n="status.unknown">확인 중</span>
+      </div>
+      <h1 id="nodeName">PiNode Guard</h1>
+      <p class="lead" id="summary" data-i18n="status.summaryEmpty">첫 점검을 기다리는 중입니다</p>
+      <ul class="reasons" id="reasons"></ul>
+    </div>
+    <dl class="facts">
+      <div><dt data-i18n="status.last">마지막 점검</dt><dd id="lastCheck">—</dd></div>
+      <div><dt data-i18n="status.next">다음 점검</dt><dd id="nextCheck">—</dd></div>
+      <div><dt data-i18n="status.publicIp">공인 IP</dt><dd id="publicIp">—</dd></div>
+      <div><dt data-i18n="status.probe">점검 경로</dt><dd id="probeVia">—</dd></div>
+      <div><dt data-i18n="status.uptime24">24시간 가동률</dt><dd id="up24">—</dd></div>
+      <div><dt data-i18n="status.uptime7">7일 가동률</dt><dd id="up7">—</dd></div>
+      <div class="probeNote" id="probeNote" hidden></div>
+    </dl>
+  </section>
+
+  <!-- ports -->
+  <section class="card" id="ports">
+    <header>
+      <div>
+        <h2 id="portsTitle">포트</h2>
+        <p data-i18n="ports.subtitle">Pi 노드가 외부와 통신하는 TCP 포트</p>
+      </div>
+      <span class="badge dim" id="portsCount">—</span>
+    </header>
+    <div class="portGrid" id="portGrid"></div>
+    <div class="portsMeta">
+      <span class="hint" data-i18n="ports.requiredNote">★ 표시한 필수 포트가 닫히면 바로 알림을 보냅니다</span>
+      <span class="hint" data-i18n="ports.tip">포트가 닫혀 있다면 공유기 포트 포워딩과 Pi Node 실행 상태를 확인하세요</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <!-- node api -->
+    <section class="card" id="node">
+      <header>
+        <div>
+          <h2 data-i18n="node.title">노드 API · 동기화</h2>
+          <p data-i18n="node.subtitle">Horizon / Stellar API 응답과 블록 따라잡기</p>
+        </div>
+        <span class="badge dim" id="nodeBadge">—</span>
+      </header>
+      <dl class="kv">
+        <dt data-i18n="node.url">주소</dt><dd class="mono" id="nodeUrl">—</dd>
+        <dt data-i18n="node.horizon">Horizon 버전</dt><dd id="nodeHorizon">—</dd>
+        <dt data-i18n="node.core">Core 버전</dt><dd id="nodeCore">—</dd>
+        <dt data-i18n="node.local">내 원장</dt><dd class="mono" id="nodeLocal">—</dd>
+        <dt data-i18n="node.network">네트워크 원장</dt><dd class="mono" id="nodeNetwork">—</dd>
+        <dt data-i18n="node.lag">차이</dt><dd id="nodeLag">—</dd>
+        <dt data-i18n="node.maxLag">경고 기준</dt><dd id="nodeMaxLag">—</dd>
+        <dt data-i18n="node.closedAt">마지막 블록</dt><dd id="nodeClosed">—</dd>
+      </dl>
+      <p class="hint" id="nodeHelp" style="margin-top:10px" data-i18n="node.help">Pi Node가 실행 중인지 확인하세요</p>
+    </section>
+
+    <!-- resources -->
+    <section class="card" id="resources">
+      <header>
+        <div>
+          <h2 data-i18n="res.title">시스템 리소스</h2>
+          <p data-i18n="res.subtitle">CPU · 메모리 · 디스크</p>
+        </div>
+        <span class="badge dim" id="coresBadge">—</span>
+      </header>
+      <div class="gauges">
+        <div class="gauge" id="gCpu">
+          <div class="label"><span data-i18n="res.cpu">CPU</span><b>—</b></div>
+          <div class="bar"><i></i></div>
+          <div class="sub" data-load>—</div>
+        </div>
+        <div class="gauge" id="gMem">
+          <div class="label"><span data-i18n="res.mem">메모리</span><b>—</b></div>
+          <div class="bar"><i></i></div>
+          <div class="sub">—</div>
+        </div>
+        <div class="gauge" id="gDisk">
+          <div class="label"><span data-i18n="res.disk">디스크</span><b>—</b></div>
+          <div class="bar"><i></i></div>
+          <div class="sub">—</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- uptime -->
+  <section class="card" id="uptime">
+    <header>
+      <div>
+        <h2 data-i18n="up.title">가동률 타임라인</h2>
+        <p data-i18n="up.subtitle">24시간 · 7일 동안의 정상/장애 비율</p>
+      </div>
+      <div class="upTabs">
+        <button class="btn small on" data-range="24h" data-i18n="up.h24">24시간</button>
+        <button class="btn small" data-range="7d" data-i18n="up.d7">7일</button>
+      </div>
+    </header>
+    <canvas id="timeline" width="1100" height="120"></canvas>
+    <div class="legend">
+      <span class="l-ok" data-i18n="up.legendOk">정상</span>
+      <span class="l-warn" data-i18n="up.legendWarn">일부 장애</span>
+      <span class="l-down" data-i18n="up.legendDown">장애</span>
+      <span class="l-none" data-i18n="up.legendNone">측정 없음</span>
+    </div>
+    <div class="upStats">
+      <div><span data-i18n="up.h24">24시간</span><b id="up24Big">—</b><span id="up24N"></span></div>
+      <div><span data-i18n="up.d7">7일</span><b id="up7Big">—</b><span id="up7N"></span></div>
+      <div><span data-i18n="status.since">감시 시작</span><b id="sinceWhen" style="font-size:14px">—</b></div>
+    </div>
+  </section>
+
+  <!-- alerts -->
+  <section class="card" id="alerts">
+    <header>
+      <div>
+        <h2 data-i18n="al.title">즉시 알림</h2>
+        <p data-i18n="al.subtitle">장애와 복구를 텔레그램 · 디스코드 · 웹훅으로</p>
+      </div>
+      <span class="badge dim" id="repeatBadge">—</span>
+    </header>
+    <div class="channel" data-channel="telegram">
+      <div>
+        <div class="name" data-i18n="al.telegram">텔레그램</div>
+        <div class="state" id="tgState">—</div>
+      </div>
+      <div class="right">
+        <span class="badge dim" id="tgBadge">—</span>
+        <button class="btn small" data-test="telegram" data-i18n="action.test">테스트 발송</button>
+      </div>
+    </div>
+    <div class="channel" data-channel="discord">
+      <div>
+        <div class="name" data-i18n="al.discord">디스코드 웹훅</div>
+        <div class="state" id="dcState">—</div>
+      </div>
+      <div class="right">
+        <span class="badge dim" id="dcBadge">—</span>
+        <button class="btn small" data-test="discord" data-i18n="action.test">테스트 발송</button>
+      </div>
+    </div>
+    <div class="channel" data-channel="custom">
+      <div>
+        <div class="name" data-i18n="al.custom">커스텀 웹훅</div>
+        <div class="state" id="cuState">—</div>
+      </div>
+      <div class="right">
+        <span class="badge dim" id="cuBadge">—</span>
+        <button class="btn small" data-test="custom" data-i18n="action.test">테스트 발송</button>
+      </div>
+    </div>
+    <div class="testOut" id="testOut" hidden></div>
+    <p class="hint" style="margin-top:10px" data-i18n="al.help">토큰과 웹훅 주소는 이 PC에만 저장됩니다</p>
+  </section>
+
+  <!-- events -->
+  <section class="card" id="events">
+    <header>
+      <div>
+        <h2 data-i18n="ev.title">최근 장애 · 복구 기록</h2>
+        <p data-i18n="ev.subtitle">상태가 바뀐 순간만 기록합니다</p>
+      </div>
+    </header>
+    <ul class="events" id="eventList"></ul>
+    <p class="hint" id="eventsEmpty" data-i18n="ev.empty">기록이 없습니다</p>
+  </section>
+
+  <!-- settings -->
+  <section class="card" id="settings">
+    <header>
+      <div>
+        <h2 data-i18n="set.title">설정</h2>
+        <p data-i18n="set.subtitle">저장하면 다음 점검부터 바로 적용됩니다</p>
+      </div>
+    </header>
+    <form class="form" id="settingsForm" autocomplete="off">
+      <div class="field">
+        <label for="f_node_name" data-i18n="set.nodeName">노드 이름</label>
+        <input id="f_node_name" name="node_name" type="text">
+      </div>
+      <div class="field">
+        <label for="f_node_api_url" data-i18n="set.nodeUrl">노드 API 주소</label>
+        <input id="f_node_api_url" name="node_api_url" type="text" class="mono">
+        <span class="help" data-i18n="node.help">host.docker.internal:31401</span>
+      </div>
+      <div class="field">
+        <label for="f_port_range" data-i18n="set.portRange">감시 포트 범위</label>
+        <input id="f_port_range" name="port_range" type="text" class="mono">
+      </div>
+      <div class="field">
+        <label for="f_required_ports" data-i18n="set.requiredPorts">필수 포트</label>
+        <input id="f_required_ports" name="required_ports" type="text" class="mono">
+        <span class="help" data-i18n="set.requiredHelp">31400,31401</span>
+      </div>
+      <div class="field">
+        <label for="f_interval" data-i18n="set.interval">점검 주기</label>
+        <select id="f_interval" name="interval">
+          <option value="15">15 s</option>
+          <option value="30">30 s</option>
+          <option value="60">60 s</option>
+          <option value="120">2 min</option>
+          <option value="300">5 min</option>
+        </select>
+        <span class="help" data-i18n="set.intervalHelp">짧을수록 빨리 잡습니다</span>
+      </div>
+      <div class="field">
+        <label for="f_network" data-i18n="set.network">네트워크</label>
+        <select id="f_network" name="network">
+          <option value="mainnet">Pi Mainnet</option>
+          <option value="testnet">Pi Testnet</option>
+        </select>
+        <span class="help" data-i18n="set.networkHelp">동기화 비교 기준</span>
+      </div>
+      <div class="field">
+        <label for="f_reference_url" data-i18n="set.reference">참조 Horizon 주소 (선택)</label>
+        <input id="f_reference_url" name="reference_url" type="text" class="mono" placeholder="api.mainnet.minepi.com">
+        <span class="help" data-i18n="set.referenceHelp">비워 두면 공식 Pi Horizon을 기준으로 합니다</span>
+      </div>
+      <div class="field">
+        <label for="f_ip_override" data-i18n="set.ipOverride">공인 IP 직접 입력</label>
+        <input id="f_ip_override" name="ip_override" type="text" class="mono" placeholder="—">
+        <span class="help" data-i18n="set.ipOverrideHelp">비워 두면 자동 감지</span>
+      </div>
+      <div class="field">
+        <label for="f_sync_max_lag" data-i18n="set.syncMax">동기화 경고 기준 (블록)</label>
+        <input id="f_sync_max_lag" name="sync_max_lag" type="number" min="0" max="5000" step="1">
+      </div>
+      <div class="field">
+        <label for="f_cpu_alert" data-i18n="set.thresholds">리소스 경고 기준 (%)</label>
+        <div class="secretRow">
+          <input id="f_cpu_alert" name="cpu_alert" type="number" min="1" max="100" placeholder="CPU">
+          <input id="f_mem_alert" name="mem_alert" type="number" min="1" max="100" placeholder="RAM">
+          <input id="f_disk_alert" name="disk_alert" type="number" min="1" max="100" placeholder="Disk">
+        </div>
+      </div>
+      <div class="field">
+        <label for="f_repeat_minutes" data-i18n="set.repeat">재알림 간격 (분)</label>
+        <input id="f_repeat_minutes" name="repeat_minutes" type="number" min="0" max="1440" step="1">
+      </div>
+      <div class="field">
+        <label for="f_alert_lang" data-i18n="al.alertLang">알림 언어</label>
+        <select id="f_alert_lang" name="alert_lang">
+          <option value="ko">한국어</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="zh">中文</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="f_telegram_token" data-i18n="set.telegramToken">텔레그램 봇 토큰</label>
+        <div class="secretRow">
+          <input id="f_telegram_token" name="telegram_token" type="password" placeholder="123456:ABC…">
+          <label class="check"><input type="checkbox" data-clear="telegram_token"><span data-i18n="set.secretClear">삭제</span></label>
+        </div>
+        <span class="help" data-i18n="set.secretKeep">비워 두면 기존 값 유지</span>
+      </div>
+      <div class="field">
+        <label for="f_telegram_chat" data-i18n="set.telegramChat">텔레그램 chat ID</label>
+        <input id="f_telegram_chat" name="telegram_chat" type="text" class="mono">
+        <span class="help" data-i18n="set.tgHelp">@BotFather · @userinfobot</span>
+      </div>
+      <div class="field">
+        <label for="f_discord_url" data-i18n="set.discord">디스코드 웹훅 URL</label>
+        <div class="secretRow">
+          <input id="f_discord_url" name="discord_url" type="password" placeholder="https://discord.com/api/webhooks/…">
+          <label class="check"><input type="checkbox" data-clear="discord_url"><span data-i18n="set.secretClear">삭제</span></label>
+        </div>
+        <span class="help" data-i18n="set.secretKeep">비워 두면 기존 값 유지</span>
+      </div>
+      <div class="field">
+        <label for="f_custom_url" data-i18n="set.custom">커스텀 웹훅 URL</label>
+        <div class="secretRow">
+          <input id="f_custom_url" name="custom_url" type="password" placeholder="https://example.com/hook">
+          <label class="check"><input type="checkbox" data-clear="custom_url"><span data-i18n="set.secretClear">삭제</span></label>
+        </div>
+        <span class="help" data-i18n="set.secretKeep">비워 두면 기존 값 유지</span>
+      </div>
+
+      <div class="field wide">
+        <label data-i18n="set.links">연결 링크</label>
+        <div class="secretRow" style="flex-wrap:wrap">
+          <input id="f_shop_url" name="shop_url" type="text" placeholder="ZeroFee Local Shop">
+          <input id="f_tip_url" name="tip_url" type="text" placeholder="Ko-fi">
+          <input id="f_banner_url" name="banner_url" type="text" placeholder="Fiverr">
+        </div>
+      </div>
+
+      <div class="formActions">
+        <button class="btn primary" type="submit" id="saveBtn" data-i18n="action.save">저장</button>
+        <span class="saved" id="savedMsg" hidden data-i18n="set.saved">저장했습니다</span>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <a href="#" id="footShop" target="_blank" rel="noopener" data-i18n="foot.shop">ZeroFee Local Shop</a>
+  <a href="#" id="footTip" target="_blank" rel="noopener" data-i18n="foot.tip">개발자에게 커피 한 잔</a>
+  <a href="#" id="footBanner" target="_blank" rel="noopener" data-i18n="foot.banner">AI 숏폼 제작</a>
+  <span class="sep"></span>
+  <span data-i18n="foot.privacy">측정값은 이 PC 밖으로 나가지 않습니다.</span>
+  <span class="faint" data-i18n="foot.installed">이 앱은 이 PC에서만 동작합니다</span>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/static/i18n.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
