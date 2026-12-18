@@ -65,6 +65,8 @@ p { margin: 0; }
   text-decoration: none;
 }
 .tabs a:hover { background: #1a2733; color: var(--text); text-decoration: none; }
+.tabs a.navShop { color: #7fe0b8; }
+.tabs a.navShop::after { content: " ↗"; font-size: 10px; opacity: 0.8; }
 .topRight { display: flex; align-items: center; gap: 10px; }
 .langSwitch {
   display: flex; align-items: center; gap: 2px;

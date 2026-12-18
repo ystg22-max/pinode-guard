@@ -63,10 +63,10 @@ from an app listing in one click. It also runs anywhere Python runs.
   and `?lang=ko` works as a shareable link.
 
 **Where the money comes from (the funnel)**
-- The footer and menu carry three calm links, all editable in the dashboard:
-  **ZeroFee Local Shop** (the sister app that sells files for Pi),
-  **Tip jar** (Ko-fi) and a **banner** (Fiverr AI shorts). Nothing is injected
-  from a CDN; they are plain links you can blank out.
+- The menu and footer carry three calm links, all editable in the dashboard:
+  **ZeroFee Local Shop** (the sister app that sells files for Pi, also in the top
+  menu), **Tip jar** (Ko-fi) and a **banner** (Fiverr AI shorts). Nothing is
+  injected from a CDN; they are plain links you can blank out.
 
 ---
 

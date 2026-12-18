@@ -38,6 +38,7 @@ S: Dict[str, tuple] = {
     "nav.events": ("기록", "Log", "記録", "记录", "Registro"),
     "nav.settings": ("설정", "Settings", "設定", "设置", "Ajustes"),
     "nav.lang": ("언어", "Language", "言語", "语言", "Idioma"),
+    "nav.shop": ("ZeroFee Shop", "ZeroFee Shop", "ZeroFee Shop", "ZeroFee Shop", "ZeroFee Shop"),
     "action.check": ("지금 점검", "Check now", "今すぐ確認", "立即检查", "Comprobar ahora"),
     "action.checking": ("점검 중…", "Checking…", "確認中…", "检查中…", "Comprobando…"),
     "action.save": ("저장", "Save", "保存", "保存", "Guardar"),

@@ -415,9 +415,14 @@
   function renderLinks() {
     var links = (state.settings || {});
     var shop = $("footShop"), tip = $("footTip"), banner = $("footBanner");
+    var navShop = $("navShop");
     if (links.shop_url) shop.href = links.shop_url;
     if (links.tip_url) tip.href = links.tip_url;
     if (links.banner_url) banner.href = links.banner_url;
+    if (navShop) {
+      if (links.shop_url) navShop.href = links.shop_url;
+      else navShop.hidden = true;
+    }
   }
 
   // ---------- settings ----------
