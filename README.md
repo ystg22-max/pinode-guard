@@ -229,8 +229,9 @@ evidence/          verification log from the last local run
 - 크몽 — 카드뉴스 10장 + 릴스 4편: https://kmong.com/gig/930078
 - 크몽 — AI 뷰티 모델 광고컷: https://kmong.com/gig/930428
 - 숨고 프로필: https://soomgo.com/profile/users/19621598
-- Fiverr — 원본 영상 → 릴스: https://www.fiverr.com/yabeom/edit-your-raw-clips-into-ai-powered-vertical-reels-for-reels-and-tiktok
-- Fiverr — AI 뷰티·광고컷: https://www.fiverr.com/yabeom/create-ai-beauty-model-ad-images-and-short-form-videos-for-your-brand
+- Fiverr — 원본 영상 → 릴스: https://www.fiverr.com/yabeom/edit-your-raw-clips-into-ai-powered-vertical-reels-for-reels-and-tiktok?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_launch&utm_content=pinode_readme
+- Fiverr — AI 뷰티·광고컷: https://www.fiverr.com/yabeom/create-ai-beauty-model-ad-images-and-short-form-videos-for-your-brand?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_launch&utm_content=pinode_readme
+- ZeroFee Local Shop Pro Pack ($12, optional): https://studiolimai.gumroad.com/l/zerofee-local-shop-pro-pack?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_launch&utm_content=pinode_readme · https://ko-fi.com/s/f1a40d7551?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_launch&utm_content=pinode_readme · https://studiolimai.itch.io/zerofee-local-shop-pro-pack?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_launch&utm_content=pinode_readme
 - Gumroad: https://studiolimai.gumroad.com · Ko-fi: https://ko-fi.com/studiolimai · 크티: https://ctee.kr/place/studiolimai
 - 유튜브: https://www.youtube.com/@lim.ai.studio
 - 이메일: ystg22@gmail.com
