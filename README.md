@@ -8,6 +8,8 @@ webhook** the moment something breaks — and again when it recovers.
 Built as a **SoloHost app** for Pi Desktop: any node operator can install it
 from an app listing in one click. It also runs anywhere Python runs.
 
+**Latest release: [v1.0.1](https://github.com/ystg22-max/pinode-guard/releases/tag/v1.0.1?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_v101_20261219&utm_content=pinode_readme_release)** — one-click quick-fix guide in five languages when a port is closed or the node API stops answering. Image: `ghcr.io/ystg22-max/pinode-guard:1.0.1` (amd64 + arm64). Sister app: [ZeroFee Local Shop](https://github.com/ystg22-max/zerofee-local-shop?utm_source=github&utm_medium=readme&utm_campaign=zerofee_pinode_v101_20261219&utm_content=pinode_readme_sister).
+
 ---
 
 ## What it does
