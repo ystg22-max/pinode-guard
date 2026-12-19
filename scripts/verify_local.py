@@ -312,19 +312,27 @@ def main() -> int:
             check(f"GET {path} is 200", status == 200, f"({status})")
         status, _, _ = buyer.call("GET", "/nope")
         check("unknown path is 404", status == 404, f"({status})")
+        status, raw, _ = buyer.call("GET", "/")
+        home = raw.decode("utf-8", "ignore")
+        check("dashboard ships the quick fix guide panel",
+              'id="quickGuide"' in home and 'id="guideSteps"' in home
+              and 'id="guideCopy"' in home and 'id="guideRecheck"' in home)
+        check("the guide panel is hidden until a check finds trouble",
+              'class="guide" id="quickGuide" hidden' in home)
 
         say("")
         say("== health ==")
         status, health = buyer.json("GET", "/health")
         say("  " + json.dumps(health, ensure_ascii=False)[:400])
         check("health ok", health.get("status") == "ok")
-        check("version is 1.0.0", health.get("version") == "1.0.0")
+        check("version is 1.0.1", health.get("version") == "1.0.1")
         check("monitor thread is running", (health.get("monitor") or {}).get("running") is True)
         check("node name came from the install form", health.get("node_name") == NODE_NAME)
         check("five languages advertised", health.get("i18n") == ["ko", "en", "ja", "zh", "es"])
         features = health.get("features") or []
         check("health lists the features",
-              "alerts:telegram,discord,webhook" in features and "uptime:24h,7d" in features,
+              "alerts:telegram,discord,webhook" in features and "uptime:24h,7d" in features
+              and "guide:quick-fix" in features,
               str(features))
 
         say("")
@@ -354,6 +362,45 @@ def main() -> int:
               isinstance((snap.get("resources") or {}).get("mem", {}).get("pct"), (int, float)))
 
         say("")
+        say("== one-click quick fix guide: closed port, five languages ==")
+        status, st_ko = buyer.json("GET", "/api/status?lang=ko")
+        gko = st_ko.get("guide") or {}
+        say(f"  ko guide: needed={gko.get('needed')} codes={gko.get('codes')} "
+            f"title={gko.get('title')}")
+        check("guide is shown when a required port is closed",
+              gko.get("needed") is True and gko.get("codes") == ["port_closed"]
+              and gko.get("closed_ports") == [31400], str(gko)[:200])
+        check("guide has three self-check steps", len(gko.get("steps") or []) == 3,
+              str(len(gko.get("steps") or [])))
+        check("Korean guide is localised", "해결 가이드" in gko.get("title", ""),
+              gko.get("title", ""))
+        check("step 1 covers Pi Desktop / Docker containers",
+              "Pi Desktop" in (gko.get("steps") or [{}])[0].get("title", "")
+              and "Docker" in gko["steps"][0]["body"], gko["steps"][0]["title"])
+        check("step 2 covers TCP 31400-31409 forwarding + firewall",
+              "31400-31409" in gko["steps"][1]["body"]
+              and "방화벽" in gko["steps"][1]["body"], gko["steps"][1]["title"])
+        check("step 3 covers NODE_API_URL=http://host.docker.internal:31401",
+              "NODE_API_URL" in gko["steps"][2]["title"]
+              and "http://host.docker.internal:31401" in gko["steps"][2]["body"],
+              gko["steps"][2]["title"])
+        check("the issue line names the closed port",
+              "31400" in (gko.get("issues") or [""])[0], str(gko.get("issues")))
+        guides = {}
+        for code, marker in (("en", "quick fix guide"), ("ja", "ガイド"),
+                             ("zh", "指南"), ("es", "Guía")):
+            status, st = buyer.json("GET", f"/api/status?lang={code}")
+            g = st.get("guide") or {}
+            guides[code] = g
+            check(f"{code} guide is localised",
+                  g.get("needed") is True
+                  and marker.lower() in g.get("title", "").lower(),
+                  g.get("title", ""))
+        check("every language carries the same three steps",
+              all(len(g.get("steps") or []) == 3 for g in guides.values()),
+              str({k: len(v.get("steps") or []) for k, v in guides.items()}))
+
+        say("")
         say("== the closed port was alerted to the custom webhook ==")
         alert = sink.wait_for(lambda body: body.get("event") == "state_change"
                               and any(c.get("kind") == "port_closed" for c in body.get("changes", [])))
@@ -365,7 +412,7 @@ def main() -> int:
             check("alert is in the configured language (ko)",
                   "포트" in alert.get("text", ""), alert.get("text", "")[:120])
             check("alert carries source and version",
-                  alert.get("source") == "pinode-guard" and alert.get("version") == "1.0.0")
+                  alert.get("source") == "pinode-guard" and alert.get("version") == "1.0.1")
 
         say("")
         say("== languages: ko / en / ja / zh / es ==")
@@ -415,6 +462,10 @@ def main() -> int:
         check("port 31400 is now open",
               snap2["ports"]["items"][0]["open"] is True, str(snap2["ports"]["items"][0]))
         check("node is healthy again", snap2.get("state") == "healthy", str(snap2.get("state")))
+        status, st_open = buyer.json("GET", "/api/status")
+        check("the quick fix guide hides itself once the port is open again",
+              (st_open.get("guide") or {}).get("needed") is False,
+              str(st_open.get("guide"))[:160])
         recovery = sink.wait_for(lambda body: any(
             c.get("kind") == "port_opened" for c in body.get("changes", [])))
         check("recovery alert was delivered", recovery is not None)
@@ -445,6 +496,41 @@ def main() -> int:
         check("state returns to healthy", snap4.get("state") == "healthy", str(snap4.get("state")))
         check("sync recovery alert was delivered", sink.wait_for(lambda body: any(
             c.get("kind") == "sync_recovered" for c in body.get("changes", []))) is not None)
+
+        say("")
+        say("== the node API stops answering: guide points at NODE_API_URL ==")
+        status, _ = buyer.json("POST", "/api/settings", {"node_api_url": "http://127.0.0.1:1/"})
+        check("a wrong node API address saves", status == 200, f"({status})")
+        status, down_resp = buyer.json("POST", "/api/check", {})
+        snap_nd = down_resp.get("snapshot") or {}
+        check("an unanswered node API drops the state to down",
+              snap_nd.get("state") == "down"
+              and "node_down" in (snap_nd.get("critical") or []),
+              str(snap_nd.get("critical")))
+        gnd = down_resp.get("guide") or {}
+        say(f"  guide: needed={gnd.get('needed')} codes={gnd.get('codes')} "
+            f"issues={gnd.get('issues')}")
+        check("the check response carries the guide",
+              gnd.get("needed") is True and "node_down" in (gnd.get("codes") or []),
+              str(gnd)[:200])
+        check("the guide issue names the endpoint that failed",
+              "127.0.0.1:1" in " ".join(gnd.get("issues") or []),
+              str(gnd.get("issues")))
+        check("step 3 still points at host.docker.internal:31401",
+              "http://host.docker.internal:31401" in (gnd.get("steps") or [{}] * 3)[2]["body"])
+        check("node-down alert was delivered", sink.wait_for(lambda body: any(
+            c.get("kind") == "node_down" for c in body.get("changes", []))) is not None)
+        status, _ = buyer.json("POST", "/api/settings",
+                               {"node_api_url": f"http://127.0.0.1:{NODE_PORT}"})
+        status, up_resp = buyer.json("POST", "/api/check", {})
+        snap_up = up_resp.get("snapshot") or {}
+        check("the node API answering again returns to healthy",
+              snap_up.get("state") == "healthy", str(snap_up.get("state")))
+        check("the guide hides again after node recovery",
+              (up_resp.get("guide") or {}).get("needed") is False,
+              str(up_resp.get("guide"))[:160])
+        check("node recovery alert was delivered", sink.wait_for(lambda body: any(
+            c.get("kind") == "node_up" for c in body.get("changes", []))) is not None)
 
         say("")
         say("== the port closes again while the app runs ==")

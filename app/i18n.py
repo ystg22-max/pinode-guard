@@ -415,6 +415,100 @@ S: Dict[str, tuple] = {
     "foot.settings": ("설정에서 링크 변경", "Change links in Settings", "設定でリンク変更", "在设置中修改链接", "Cambiar enlaces en Ajustes"),
     "foot.installed": ("이 앱은 이 PC에서만 동작합니다", "This app runs only on this machine", "このアプリはこのPCだけで動きます", "此应用仅在本机运行", "Esta app solo funciona en este equipo"),
 
+    # ---------- quick fix guide ----------
+    "guide.title": (
+        "원클릭 빠른 해결 가이드", "One-click quick fix guide", "ワンクリック クイック解決ガイド",
+        "一键快速修复指南", "Guía rápida de solución en un clic",
+    ),
+    "guide.subtitle": (
+        "아래 3단계를 순서대로 확인하면 대부분 해결됩니다",
+        "Follow these 3 steps in order — they fix most cases",
+        "次の3ステップを順に確認すれば、ほとんど解決します",
+        "按顺序检查以下 3 步，大多数情况都能解决",
+        "Sigue estos 3 pasos en orden: resuelven la mayoría de los casos",
+    ),
+    "guide.detected": (
+        "감지된 문제", "Detected issue", "検出された問題", "检测到的问题", "Problema detectado",
+    ),
+    "guide.issuePorts": (
+        "필수 포트 {ports} 가 닫혀 있습니다",
+        "Required port(s) {ports} are closed",
+        "必須ポート {ports} が閉じています",
+        "必需端口 {ports} 已关闭",
+        "El puerto o puertos obligatorios {ports} están cerrados",
+    ),
+    "guide.issueNode": (
+        "노드 API({url})가 응답하지 않습니다",
+        "The node API ({url}) is not answering",
+        "ノードAPI（{url}）が応答しません",
+        "节点 API（{url}）无响应",
+        "La API del nodo ({url}) no responde",
+    ),
+    "guide.step1Title": (
+        "① Pi Desktop · Docker 컨테이너 실행 확인",
+        "① Check Pi Desktop / Docker containers are running",
+        "① Pi Desktop・Dockerコンテナの起動を確認",
+        "① 检查 Pi Desktop / Docker 容器是否在运行",
+        "① Comprueba que Pi Desktop / los contenedores Docker estén en marcha",
+    ),
+    "guide.step1Body": (
+        "Pi Desktop이 열려 있고 Pi Node(Pi Network / stellar-core 컨테이너)가 실행 중인지 확인하세요. "
+        "Docker Desktop을 쓴다면 컨테이너 목록에서 멈춘 컨테이너를 시작하세요.",
+        "Make sure Pi Desktop is open and the Pi Node containers (Pi Network / stellar-core) are "
+        "running. On Docker Desktop, start any container that is stopped.",
+        "Pi Desktop が開いていて、Pi Node（Pi Network / stellar-core コンテナ）が稼働しているか"
+        "確認してください。Docker Desktop では停止中のコンテナを開始してください。",
+        "确认 Pi Desktop 已打开，并且 Pi Node（Pi Network / stellar-core 容器）正在运行。"
+        "使用 Docker Desktop 时，请启动已停止的容器。",
+        "Comprueba que Pi Desktop esté abierto y que los contenedores de Pi Node (Pi Network / "
+        "stellar-core) estén en marcha. En Docker Desktop, inicia cualquier contenedor detenido.",
+    ),
+    "guide.step2Title": (
+        "② 공유기 TCP 31400-31409 포트포워딩 · Windows 방화벽 인바운드 허용",
+        "② Router TCP 31400-31409 port forwarding · Windows firewall inbound rule",
+        "② ルーターの TCP 31400-31409 ポート転送・Windows ファイアウォールの受信許可",
+        "② 路由器 TCP 31400-31409 端口映射 · Windows 防火墙入站允许",
+        "② Reenvío de puertos TCP 31400-31409 en el router · regla de entrada en el firewall de Windows",
+    ),
+    "guide.step2Body": (
+        "공유기 설정에서 TCP 31400-31409를 이 PC의 내부 IP로 포트포워딩하고, Windows 보안 → "
+        "방화벽 및 네트워크 보호 → 고급 설정 → 인바운드 규칙에서 TCP 31400-31409를 허용하세요.",
+        "In your router, forward TCP 31400-31409 to this PC's local IP. Then in Windows Security → "
+        "Firewall & network protection → Advanced settings → Inbound Rules, allow TCP 31400-31409.",
+        "ルーターで TCP 31400-31409 をこのPCのローカルIPへポート転送し、Windows セキュリティ → "
+        "ファイアウォールとネットワーク保護 → 詳細設定 → 受信の規則 で TCP 31400-31409 を許可してください。",
+        "在路由器中把 TCP 31400-31409 映射到这台电脑的局域网 IP，然后在 Windows 安全中心 → "
+        "防火墙和网络保护 → 高级设置 → 入站规则 中允许 TCP 31400-31409。",
+        "En el router, redirige TCP 31400-31409 a la IP local de este equipo. Después, en Seguridad "
+        "de Windows → Firewall y protección de red → Configuración avanzada → Reglas de entrada, "
+        "permite TCP 31400-31409.",
+    ),
+    "guide.step3Title": (
+        "③ SoloHost Docker 환경에서 NODE_API_URL 확인",
+        "③ Check NODE_API_URL in the SoloHost Docker setup",
+        "③ SoloHost の Docker 環境で NODE_API_URL を確認",
+        "③ 在 SoloHost Docker 环境中确认 NODE_API_URL",
+        "③ Comprueba NODE_API_URL en el entorno Docker de SoloHost",
+    ),
+    "guide.step3Body": (
+        "SoloHost의 Docker 환경에서는 노드 API 주소가 http://host.docker.internal:31401 이어야 합니다. "
+        "대시보드 설정 → 노드 API 주소에서 확인하고 저장하세요.",
+        "In SoloHost's Docker environment the node API address must be "
+        "http://host.docker.internal:31401. Check it in Settings → Node API endpoint and save.",
+        "SoloHost の Docker 環境では、ノードAPIアドレスを http://host.docker.internal:31401 にする"
+        "必要があります。設定 → ノードAPIアドレス で確認して保存してください。",
+        "在 SoloHost 的 Docker 环境中，节点 API 地址必须是 http://host.docker.internal:31401。"
+        "请在设置 → 节点 API 地址 中确认并保存。",
+        "En el entorno Docker de SoloHost la dirección de la API del nodo debe ser "
+        "http://host.docker.internal:31401. Compruébala en Ajustes → Dirección de la API del nodo y guarda.",
+    ),
+    "guide.copy": (
+        "가이드 복사", "Copy guide", "ガイドをコピー", "复制指南", "Copiar guía",
+    ),
+    "guide.collapse": (
+        "접기 / 펼치기", "Collapse / expand", "折りたたみ／展開", "折叠 / 展开", "Contraer / expandir",
+    ),
+
     # ---------- errors / misc ----------
     "err.not_found": ("찾을 수 없습니다", "Not found", "見つかりません", "找不到", "No encontrado"),
     "err.server_error": ("서버 오류가 발생했습니다", "Server error", "サーバーエラーが発生しました", "服务器错误", "Error del servidor"),

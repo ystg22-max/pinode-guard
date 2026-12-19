@@ -19,7 +19,9 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
 DB_PATH = DATA_DIR / "guard.db"
 LOCK = threading.RLock()
 
-VERSION = "1.0.0"
+from . import __version__
+
+VERSION = __version__
 
 # Settings the dashboard may change, with the value used before anything is set.
 # The environment (the SoloHost install form) fills these on every start unless

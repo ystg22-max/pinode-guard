@@ -26,11 +26,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
-from . import alerts, i18n, monitor, net, store
+from . import __version__, alerts, guide, i18n, monitor, net, store
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
-VERSION = "1.0.0"
+VERSION = __version__
 STARTED = time.time()
 MAX_JSON = 64 * 1024
 
@@ -53,6 +53,7 @@ def status_payload(lang: str) -> Dict[str, Any]:
         "snapshot": snap,
         "settings": store.public_settings(),
         "events": store.events(limit=30),
+        "guide": guide.payload(snap, lang),
         "links": {
             "shop": store.get_settings().get("shop_url", ""),
             "tip": store.get_settings().get("tip_url", ""),
@@ -83,7 +84,8 @@ def health_payload() -> Dict[str, Any]:
                  "sync_ok": node.get("sync_ok"), "ledger": node.get("local_ledger")},
         "uptime": snap.get("uptime"),
         "features": ["i18n:ko,en,ja,zh,es", "ports:tcp", "sync:ledger-lag",
-                     "alerts:telegram,discord,webhook", "uptime:24h,7d"],
+                     "alerts:telegram,discord,webhook", "uptime:24h,7d",
+                     "guide:quick-fix"],
         "i18n": list(i18n.LANGS),
     }
 
@@ -320,7 +322,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/check":
                 snapshot = MONITOR.run_once()
                 self._json({"ok": True, "snapshot": snapshot,
-                            "events": store.events(limit=10)})
+                            "events": store.events(limit=10),
+                            "guide": guide.payload(snapshot, self.lang)})
                 return
 
             if path == "/api/settings":
@@ -346,7 +349,8 @@ class Handler(BaseHTTPRequestHandler):
                 snapshot = MONITOR.snapshot()
                 self._json({"ok": True, "settings": store.public_settings(),
                             "saved_keys": sorted(values.keys()),
-                            "snapshot": snapshot})
+                            "snapshot": snapshot,
+                            "guide": guide.payload(snapshot, self.lang)})
                 return
 
             if path == "/api/alerts/test":

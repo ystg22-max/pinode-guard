@@ -14,7 +14,10 @@
     events: [],
     range: "24h",
     timeline: null,
-    settingsFilled: false
+    settingsFilled: false,
+    guide: null,
+    guideOpen: true,
+    guideWasNeeded: false
   };
   var LOCALES = { ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN", es: "es-ES" };
   var timers = [];
@@ -72,7 +75,9 @@
       state.snapshot = result.body.snapshot;
       state.events = result.body.events || [];
       state.settings = result.body.settings || {};
+      state.guide = result.body.guide || null;
       renderStatus();
+      renderGuide();
       renderPorts();
       renderNode();
       renderResources();
@@ -156,6 +161,101 @@
     var h24 = (up.h24 || {}).pct, d7 = (up.d7 || {}).pct;
     $("up24").textContent = h24 === null || h24 === undefined ? "—" : fmtPct(h24);
     $("up7").textContent = d7 === null || d7 === undefined ? "—" : fmtPct(d7);
+  }
+
+  // ---------- quick fix guide ----------
+  function applyGuideOpen() {
+    var box = $("quickGuide"), body = $("guideBody"), toggle = $("guideToggle");
+    if (!box || !body || !toggle) return;
+    body.hidden = !state.guideOpen;
+    box.classList.toggle("collapsed", !state.guideOpen);
+    toggle.setAttribute("aria-expanded", state.guideOpen ? "true" : "false");
+  }
+
+  function renderGuide() {
+    var box = $("quickGuide");
+    var g = state.guide;
+    if (!box) return;
+    var needed = !!(g && g.needed);
+    if (!needed) {
+      box.hidden = true;
+      state.guideWasNeeded = false;
+      return;
+    }
+    box.hidden = false;
+    if (!state.guideWasNeeded) {
+      // auto-open the moment trouble appears; a manual collapse is kept afterwards
+      state.guideWasNeeded = true;
+      state.guideOpen = true;
+    }
+    $("guideTitle").textContent = g.title || t("guide.title");
+    $("guideSubtitle").textContent = g.subtitle || t("guide.subtitle");
+
+    var issues = $("guideIssues");
+    issues.innerHTML = "";
+    (g.issues || []).forEach(function (line) {
+      var li = document.createElement("li");
+      li.textContent = line;
+      issues.appendChild(li);
+    });
+
+    var steps = $("guideSteps");
+    steps.innerHTML = "";
+    (g.steps || []).forEach(function (step) {
+      var li = document.createElement("li");
+      var title = document.createElement("strong");
+      title.textContent = step.title || "";
+      var body = document.createElement("p");
+      body.textContent = step.body || "";
+      li.appendChild(title);
+      li.appendChild(body);
+      steps.appendChild(li);
+    });
+    applyGuideOpen();
+  }
+
+  function guideText() {
+    var g = state.guide || {};
+    var lines = [g.title || t("guide.title")];
+    (g.issues || []).forEach(function (line) { lines.push("• " + line); });
+    (g.steps || []).forEach(function (step) {
+      lines.push((step.title || "") + "\n" + (step.body || ""));
+    });
+    return lines.join("\n");
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+    document.body.removeChild(area);
+  }
+
+  function copyGuide() {
+    var text = guideText();
+    var flag = $("guideCopied");
+    function done() {
+      if (flag) {
+        flag.hidden = false;
+        clearTimeout(flag._timer);
+        flag._timer = setTimeout(function () { flag.hidden = true; }, 2200);
+      }
+      toast(t("misc.copied"));
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text);
+        done();
+      });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
   }
 
   // ---------- ports ----------
@@ -488,6 +588,7 @@
       }
       state.settings = result.body.settings || state.settings;
       state.snapshot = result.body.snapshot || state.snapshot;
+      if (result.body.guide) state.guide = result.body.guide;
       Array.prototype.forEach.call(document.querySelectorAll("[data-clear]"), function (box) {
         box.checked = false;
       });
@@ -496,6 +597,7 @@
       setTimeout(function () { msg.hidden = true; }, 2600);
       fillSettings();
       renderStatus();
+      renderGuide();
       renderPorts();
       renderNode();
       renderResources();
@@ -510,29 +612,37 @@
   }
 
   // ---------- wiring ----------
+  function runCheck(button) {
+    var original = button.textContent;
+    button.disabled = true;
+    button.textContent = t("action.checking");
+    request("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+      .then(function (result) {
+        button.disabled = false;
+        button.textContent = original;
+        if (result.ok && result.body.snapshot) {
+          state.snapshot = result.body.snapshot;
+          state.events = result.body.events || state.events;
+          if (result.body.guide) state.guide = result.body.guide;
+          renderStatus(); renderGuide(); renderPorts(); renderNode(); renderResources();
+          renderUptimeStats(); renderEvents();
+          loadTimeline();
+        }
+      })
+      .catch(function () {
+        button.disabled = false;
+        button.textContent = original;
+      });
+  }
+
   function bind() {
-    $("checkBtn").addEventListener("click", function () {
-      var button = this;
-      var original = button.textContent;
-      button.disabled = true;
-      button.textContent = t("action.checking");
-      request("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-        .then(function (result) {
-          button.disabled = false;
-          button.textContent = original;
-          if (result.ok && result.body.snapshot) {
-            state.snapshot = result.body.snapshot;
-            state.events = result.body.events || state.events;
-            renderStatus(); renderPorts(); renderNode(); renderResources();
-            renderUptimeStats(); renderEvents();
-            loadTimeline();
-          }
-        })
-        .catch(function () {
-          button.disabled = false;
-          button.textContent = original;
-        });
+    $("checkBtn").addEventListener("click", function () { runCheck(this); });
+    $("guideRecheck").addEventListener("click", function () { runCheck(this); });
+    $("guideToggle").addEventListener("click", function () {
+      state.guideOpen = !state.guideOpen;
+      applyGuideOpen();
     });
+    $("guideCopy").addEventListener("click", copyGuide);
 
     $("settingsForm").addEventListener("submit", saveSettings);
 
@@ -554,8 +664,12 @@
 
     document.addEventListener("i18n:applied", function () {
       if (state.snapshot) {
-        renderStatus(); renderPorts(); renderNode(); renderResources();
+        renderStatus(); renderGuide(); renderPorts(); renderNode(); renderResources();
         renderUptimeStats(); renderAlerts(); renderEvents(); renderLinks();
+        if (state.guide && state.guide.needed) {
+          // the guide text arrives localised from the server: refresh it in the new language
+          loadStatus();
+        }
       }
       drawTimeline();
     });

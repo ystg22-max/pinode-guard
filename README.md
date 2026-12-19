@@ -62,6 +62,18 @@ from an app listing in one click. It also runs anywhere Python runs.
   `png_lang` cookie; the **🌐 KO / EN / JA / ZH / ES** switcher changes it live
   and `?lang=ko` works as a shareable link.
 
+**One-click quick fix guide (v1.0.1)**
+- Whenever a required port (`31400`/`31401`) is closed or the node API does not
+  answer, the dashboard's status card opens a collapsible three-step self-check
+  guide for first-time node operators — in all five languages:
+  1. check Pi Desktop / the Pi Node Docker containers are running,
+  2. router TCP `31400-31409` port forwarding + Windows firewall inbound rule,
+  3. in SoloHost's Docker setup `NODE_API_URL=http://host.docker.internal:31401`.
+- The panel collapses with one click, has a **Copy guide** button (plain text for
+  a chat or support ticket) and a **Check now** button; it hides itself again as
+  soon as the port is open and the node API answers. The same data is returned by
+  `/api/status` (the `guide` object), `/api/check` and `/api/settings`.
+
 **Where the money comes from (the funnel)**
 - The menu and footer carry three calm links, all editable in the dashboard:
   **ZeroFee Local Shop** (the sister app that sells files for Pi, also in the top
@@ -72,7 +84,7 @@ from an app listing in one click. It also runs anywhere Python runs.
 
 ## Install on Pi Desktop (SoloHost)
 
-1. Build the image once (below) so `ghcr.io/<you>/pinode-guard:1.0.0` exists and
+1. Build the image once (below) so `ghcr.io/<you>/pinode-guard:1.0.1` exists and
    the package is public.
 2. In SoloHost: **new app** → paste `docker-compose.yml` into one field and
    `config_options.yml` into the other → **Submit**.
@@ -85,8 +97,10 @@ details. Everything else has a sensible default.
 ### First five minutes
 
 1. Open the dashboard — the first check has already run.
-2. Look at the port chips. If `31400`/`31401` show **closed**, forward those ports
-   on your router and make sure Pi Node's containers are running.
+2. Look at the port chips. If `31400`/`31401` show **closed**, the **One-click
+   quick fix guide** in the status card opens with the three steps: forward those
+   ports on your router, allow them in the Windows firewall and make sure Pi
+   Node's containers are running.
 3. If the node API shows **no answer**, the address is wrong for your setup:
    inside Docker it is `http://host.docker.internal:31401`; if you run the app
    natively it is `http://127.0.0.1:31401`.
@@ -113,9 +127,9 @@ Data lives in `./data` (SQLite). With Docker it lives in the named volume
 ## Build the image
 
 `.github/workflows/docker-publish.yml` builds linux/amd64 + arm64 and pushes
-`ghcr.io/<owner>/pinode-guard` with `1.0.0`, `latest` and `sha-` tags, then
-smoke-tests the image (`/health`, `/`, `/api/status`, `/api/i18n`, `/api/timeline`,
-one forced check).
+`ghcr.io/<owner>/pinode-guard` with `1.0.1`, `latest` and `sha-` tags, then
+smoke-tests the image (`/health`, `/`, `/api/status` including the quick fix
+guide, `/api/i18n`, `/api/timeline`, one forced check).
 
 GHCR packages start **private**; a SoloHost install only pulls, so make it public
 once: *Profile → Packages → pinode-guard → Settings → Change visibility →
@@ -185,6 +199,7 @@ app/net.py         public IP, TCP probe, Horizon reader, resources
 app/alerts.py      Telegram / Discord / custom webhook messages
 app/store.py       SQLite: settings, samples, events, last state
 app/i18n.py        the ko/en/ja/zh/es string table (server + browser share it)
+app/guide.py       the one-click quick fix guide (port closed / node API down)
 app/static/        dashboard, styles, i18n.js, app.js
 tests/             unit tests
 scripts/           official SoloHost validator + end-to-end verification

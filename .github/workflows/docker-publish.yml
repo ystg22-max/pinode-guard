@@ -36,7 +36,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=1.0.0,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=1.0.1,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
 
@@ -51,7 +51,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Smoke test the image (dashboard, five languages, monitor, APIs)
+      - name: Smoke test the image (dashboard, quick fix guide, five languages, monitor, APIs)
         run: |
           docker run -d --name guard-check -p 18773:8080 \
             --add-host host.docker.internal:host-gateway \
@@ -68,19 +68,25 @@ jobs:
           done
           cat /tmp/health.json; echo
           grep -q '"status": "ok"' /tmp/health.json || { docker logs guard-check; exit 1; }
-          grep -q '"version": "1.0.0"' /tmp/health.json
+          grep -q '"version": "1.0.1"' /tmp/health.json
           grep -q '"running": true' /tmp/health.json
+          grep -q 'guide:quick-fix' /tmp/health.json
           curl -fsS http://127.0.0.1:18773/ | grep -qi "PiNode Guard"
           curl -fsS http://127.0.0.1:18773/ | grep -q 'class="langSwitch"'
+          curl -fsS http://127.0.0.1:18773/ | grep -q 'id="quickGuide"'
           curl -fsS http://127.0.0.1:18773/api/status | grep -q '"ok": true'
+          curl -fsS http://127.0.0.1:18773/api/status | grep -q '"guide"'
+          curl -fsS "http://127.0.0.1:18773/api/status?lang=ko" | grep -q '빠른 해결 가이드'
           curl -fsS http://127.0.0.1:18773/api/i18n > /tmp/i18n.json
           for code in ko en ja zh es; do
             grep -q "\"$code\"" /tmp/i18n.json || { echo "missing language $code"; exit 1; }
           done
+          grep -q '"guide.step3Body"' /tmp/i18n.json || { echo "missing guide strings"; exit 1; }
           curl -fsS http://127.0.0.1:18773/api/timeline?range=24h | grep -q '"buckets"'
           # the monitor must have written a sample by now
           sleep 3
           curl -fsS -X POST http://127.0.0.1:18773/api/check | grep -q '"ports"'
+          curl -fsS -X POST http://127.0.0.1:18773/api/check | grep -q '"guide"'
           docker logs guard-check | tail -5
           docker rm -f guard-check
 

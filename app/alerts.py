@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
 
-from . import i18n
+from . import __version__, i18n
 
 TIMEOUT = 8.0
 DASHBOARD_URL = "http://127.0.0.1:18773"
@@ -30,7 +30,7 @@ def _post(url: str, payload: Dict[str, Any], timeout: float = TIMEOUT) -> Dict[s
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(url, data=data, method="POST", headers={
         "Content-Type": "application/json",
-        "User-Agent": "PiNodeGuard/1.0 (+solohost)",
+        "User-Agent": f"PiNodeGuard/{__version__} (+solohost)",
     })
     started = time.time()
     try:
@@ -93,7 +93,7 @@ def send(settings: Dict[str, str], text: str, payload: Dict[str, Any]) -> List[D
     if settings.get("custom_url"):
         body = {
             "source": "pinode-guard",
-            "version": "1.0.0",
+            "version": __version__,
             "ts": int(time.time()),
             "dashboard": DASHBOARD_URL,
             "text": text,

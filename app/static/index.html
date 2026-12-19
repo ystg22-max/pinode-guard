@@ -56,6 +56,31 @@
       <div><dt data-i18n="status.uptime7">7일 가동률</dt><dd id="up7">—</dd></div>
       <div class="probeNote" id="probeNote" hidden></div>
     </dl>
+
+    <!-- quick fix guide: shown when a required port is closed or the node API is silent -->
+    <div class="guide" id="quickGuide" hidden>
+      <button type="button" class="guideHead" id="guideToggle" aria-expanded="true"
+              aria-controls="guideBody" data-i18n-title="guide.collapse">
+        <span class="guideIcon" aria-hidden="true">🛠️</span>
+        <span class="guideHeadText">
+          <strong id="guideTitle" data-i18n="guide.title">원클릭 빠른 해결 가이드</strong>
+          <span id="guideSubtitle" data-i18n="guide.subtitle">아래 3단계를 순서대로 확인하세요</span>
+        </span>
+        <span class="guideChev" aria-hidden="true">▾</span>
+      </button>
+      <div class="guideBody" id="guideBody">
+        <div class="guideDetected">
+          <span class="guideDetectedLabel" data-i18n="guide.detected">감지된 문제</span>
+          <ul class="guideIssues" id="guideIssues"></ul>
+        </div>
+        <ol class="guideSteps" id="guideSteps"></ol>
+        <div class="guideActions">
+          <button type="button" class="btn small" id="guideCopy" data-i18n="guide.copy">가이드 복사</button>
+          <button type="button" class="btn small primary" id="guideRecheck" data-i18n="action.check">지금 점검</button>
+          <span class="guideCopied" id="guideCopied" hidden data-i18n="misc.copied">복사했습니다</span>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ports -->

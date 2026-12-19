@@ -25,7 +25,7 @@ TMP = tempfile.mkdtemp(prefix="png-tests-")
 os.environ["DATA_DIR"] = TMP
 os.environ.setdefault("LEDGER_TIP_TTL", "1")
 
-from app import alerts, i18n, monitor, net, store  # noqa: E402
+from app import alerts, guide, i18n, monitor, net, store  # noqa: E402
 
 failures: list[str] = []
 
@@ -78,6 +78,10 @@ def test_i18n() -> None:
     check("Spanish UI is Spanish", "Puertos" in payload["strings"]["es"]["ports.title"])
     check("labels are KO/EN/JA/ZH/ES",
           [i18n.LABELS[c] for c in i18n.LANGS] == ["KO", "EN", "JA", "ZH", "ES"])
+    missing_guide = [(code, key) for code in i18n.LANGS for key in guide.GUIDE_KEYS
+                     if not i18n.has(key)]
+    check("quick fix guide strings exist in all five languages",
+          not missing_guide, str(missing_guide[:4]))
 
     print("\n== language negotiation ==")
     check("Accept-Language simple", i18n.from_accept_language("ko-KR,ko;q=0.9") == "ko")
@@ -313,6 +317,75 @@ def test_transitions() -> None:
           [c["kind"] for c in changes] == ["resource_ok"], str(changes))
 
 
+def test_guide() -> None:
+    print("\n== one-click quick fix guide ==")
+    healthy = _snapshot()
+    info = guide.analyze(healthy)
+    check("a healthy node needs no guide",
+          info["needed"] is False and info["codes"] == [], str(info))
+
+    closed = _snapshot(critical=["port_closed:31400"])
+    info = guide.analyze(closed)
+    check("a closed required port opens the guide",
+          info["needed"] is True and info["codes"] == ["port_closed"]
+          and info["closed_ports"] == [31400], str(info))
+    both_ports = _snapshot(critical=["port_closed:31401", "port_closed:31400"])
+    check("closed ports are sorted and de-duplicated",
+          guide.analyze(both_ports)["closed_ports"] == [31400, 31401])
+
+    node_down = _snapshot(
+        critical=["node_down"],
+        node={"url": "http://host.docker.internal:31401", "reachable": False},
+    )
+    info = guide.analyze(node_down)
+    check("an unanswered node API opens the guide",
+          info["needed"] is True and info["node_down"] is True
+          and info["codes"] == ["node_down"], str(info))
+    both = _snapshot(
+        critical=["port_closed:31400", "node_down"],
+        node={"url": "http://host.docker.internal:31401", "reachable": False},
+    )
+    check("port closed + node down are reported together",
+          guide.analyze(both)["codes"] == ["port_closed", "node_down"])
+
+    for code in i18n.LANGS:
+        payload = guide.payload(closed, code)
+        check(f"{code}: guide has three steps",
+              payload["needed"] is True and len(payload["steps"]) == 3,
+              str(len(payload["steps"])))
+        check(f"{code}: step 1 covers Pi Desktop / Docker containers",
+              "Docker" in payload["steps"][0]["title"] or "Pi Desktop" in payload["steps"][0]["title"],
+              payload["steps"][0]["title"])
+        check(f"{code}: step 2 names TCP 31400-31409 and the firewall",
+              "31400-31409" in payload["steps"][1]["body"]
+              and "31400-31409" in payload["steps"][1]["title"],
+              payload["steps"][1]["title"])
+        check(f"{code}: step 3 names NODE_API_URL host.docker.internal:31401",
+              "NODE_API_URL" in payload["steps"][2]["title"]
+              and "http://host.docker.internal:31401" in payload["steps"][2]["body"],
+              payload["steps"][2]["title"])
+        check(f"{code}: the issue line names the closed port",
+              "31400" in payload["issues"][0], payload["issues"][0])
+
+    check("Korean guide is Korean",
+          "해결 가이드" in guide.payload(closed, "ko")["title"])
+    check("English guide is English",
+          "quick fix guide" in guide.payload(closed, "en")["title"].lower())
+    check("Japanese guide is Japanese",
+          "ガイド" in guide.payload(closed, "ja")["title"])
+    check("Chinese guide is Chinese",
+          "指南" in guide.payload(closed, "zh")["title"])
+    check("Spanish guide is Spanish",
+          "Guía" in guide.payload(closed, "es")["title"])
+
+    down_payload = guide.payload(node_down, "en")
+    check("node-down issue line names the endpoint",
+          "host.docker.internal:31401" in down_payload["issues"][0],
+          str(down_payload["issues"]))
+    check("a healthy payload is not needed",
+          guide.payload(healthy, "ko")["needed"] is False)
+
+
 def test_alerts() -> None:
     print("\n== alert messages ==")
     text = alerts.compose("ko", "테스트 노드", [
@@ -353,6 +426,7 @@ def main() -> int:
     test_node_api()
     test_store()
     test_transitions()
+    test_guide()
     test_alerts()
     test_resources()
     print("")

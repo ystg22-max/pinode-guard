@@ -10,7 +10,7 @@
 services:
   guard:
     # Pinned public image, built by .github/workflows/docker-publish.yml
-    image: ghcr.io/ystg22-max/pinode-guard:1.0.0
+    image: ghcr.io/ystg22-max/pinode-guard:1.0.1
     restart: unless-stopped
     labels:
       # Required: tells Pi Desktop which service to surface and embed.
